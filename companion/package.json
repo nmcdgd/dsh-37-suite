@@ -1,10 +1,10 @@
 {
   "name": "dsh-companion-37",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
-  "description": "Prism-frame pixel whale and purple cat docked only to the main conversation composer, with gravity and two-way head stacking, pixel speech balloons, and a spring-lagged comet pointer follower that yields over text and inputs (prototype).",
+  "description": "Prism-frame pixel whale and purple cat that follow the active main or side-conversation composer, with gravity and two-way head stacking, pixel speech balloons, and a spring-lagged comet pointer follower that yields over text and inputs (prototype).",
   "icon": "icon.svg",
   "exports": {
     ".": "./index.js",

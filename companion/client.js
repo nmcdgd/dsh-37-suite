@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
   factory: function () {
     "use strict";
 
-    var VERSION = "0.7.0";
+    var VERSION = "0.8.0";
     /* 打版反馈：磁流体光点遮挡输入、观感不佳 → 默认关闭；保留代码便于以后重做更克制的边框。 */
     var FLUID_ENABLED = false;
     var LAYER_ID = "dsh-comp37-layer";
@@ -343,7 +343,8 @@ window.__ModuleLoader__.load({
         var state = {
           running: false, runStart: 0, lastRunningPoll: 0,
           stackUntil: 0, lastSendAt: 0, lastPunctChar: "", lastPunctAt: 0,
-          card: null, lastCardScan: 0, lastRect: null, lastFrameAt: 0, initialized: false
+          card: null, lastCardScan: 0, lastRect: null, lastFrameAt: 0, initialized: false,
+          activeKind: "main", lastSideKey: null
         };
 
         /* ---------- one-shot classes & bubbles ---------- */
@@ -535,18 +536,39 @@ window.__ModuleLoader__.load({
           state.lastPunctChar = last; state.lastPunctAt = now;
           reactPunct(kind);
         }
-        /* Side conversations and embedded previews reuse the same InputBar and data-composer-card attributes.
-         * Only the real main-conversation composer (main column, variant="main") drives the pets. */
-        function isMainComposerCard(card) {
-          if (!card || !card.closest) return false;
-          if (!card.closest('[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]')) return false;
-          return !card.closest("[data-sidechat], [data-sidebar-chat], [data-sidebar-right-session], [data-dockkit-pane], [data-dockkit-float]");
+        /* Pets follow the active conversation: the main composer OR the right-panel side conversation.
+         * Both reuse the same InputBar; subagent/review previews are still excluded. */
+        var MAIN_ROOT_SELECTOR = '[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]';
+        var SIDE_CHAT_SELECTOR = "[data-sidechat], [data-sidebar-chat]";
+        var SIDE_PANEL_SELECTOR = "[data-sidechat], [data-sidebar-chat], [data-sidebar-right-session], [data-sidebar-right-panel]";
+        function composerKind(card) {
+          if (!card || !card.closest) return "";
+          if (card.closest(SIDE_CHAT_SELECTOR)) return "side";
+          if (card.closest(MAIN_ROOT_SELECTOR) && !card.closest("[data-sidebar-right-session], [data-sidebar-right-panel], [data-sidechat], [data-sidebar-chat], [data-dockkit-pane], [data-dockkit-float]")) return "main";
+          return "";
+        }
+        function setActiveComposer(kind) {
+          if (kind !== "main" && kind !== "side") return;
+          if (state.activeKind !== kind) { state.activeKind = kind; state.lastCardScan = 0; }
+        }
+        function onFocusIn(ev) {
+          var target = ev.target;
+          if (!target || !target.closest) return;
+          var card = target.closest("[data-composer-card]");
+          var kind = composerKind(card);
+          if (!kind) {
+            if (target.closest(SIDE_PANEL_SELECTOR)) kind = "side";
+            else if (target.closest(MAIN_ROOT_SELECTOR)) kind = "main";
+          }
+          setActiveComposer(kind);
         }
         function onInputEvent(ev) {
           var target = ev.target;
           if (!target || !target.closest) return;
           var card = target.closest("[data-composer-card]");
-          if (!isMainComposerCard(card)) return;
+          var kind = composerKind(card);
+          if (!kind) return;
+          setActiveComposer(kind);
           var input = target.closest("[data-composer-input]") || card.querySelector("[data-composer-input]");
           if (!input || input.hasAttribute("data-composer-composing")) return;
           setTypingPulse();
@@ -554,7 +576,10 @@ window.__ModuleLoader__.load({
         }
         function onCompositionEnd(ev) {
           var target = ev.target;
-          if (!target || !target.closest || !isMainComposerCard(target.closest("[data-composer-card]"))) return;
+          if (!target || !target.closest) return;
+          var kind = composerKind(target.closest("[data-composer-card]"));
+          if (!kind) return;
+          setActiveComposer(kind);
           later(function () {
             var input = target.closest && target.closest("[data-composer-input]");
             if (!input) return;
@@ -588,7 +613,10 @@ window.__ModuleLoader__.load({
           var target = ev.target;
           if (!target || !target.closest) return;
           var input = target.closest("[data-composer-input]");
-          if (!input || !isMainComposerCard(input.closest("[data-composer-card]"))) return;
+          if (!input) return;
+          var kind = composerKind(input.closest("[data-composer-card]"));
+          if (!kind) return;
+          setActiveComposer(kind);
           watchForSend(input, 240);
         }
 
@@ -609,11 +637,15 @@ window.__ModuleLoader__.load({
           var target = ev.target;
           if (!target || !target.closest) return;
           if (target.closest("#" + LAYER_ID)) return;
+          if (target.closest(SIDE_PANEL_SELECTOR)) setActiveComposer("side");
+          else if (target.closest(MAIN_ROOT_SELECTOR)) setActiveComposer("main");
           /* sending by the button: if the draft clears shortly after a button press, salute */
           var btn = target.closest("[data-composer-card] button");
           if (btn) {
             var card = btn.closest("[data-composer-card]");
-            if (!isMainComposerCard(card)) return;
+            var kind = composerKind(card);
+            if (!kind) return;
+            setActiveComposer(kind);
             var input = card && card.querySelector("[data-composer-input]");
             if (input) watchForSend(input, 240);
             return;
@@ -624,6 +656,7 @@ window.__ModuleLoader__.load({
         view.addEventListener("compositionend", onCompositionEnd, true);
         view.addEventListener("keydown", onKeyDown, { capture: true, passive: true });
         view.addEventListener("pointerdown", onGlobalPointerDown, true);
+        view.addEventListener("focusin", onFocusIn, true);
 
         /* ---------- running state, completion ---------- */
         function celebrate() {
@@ -901,32 +934,87 @@ window.__ModuleLoader__.load({
         }
 
         /* ---------- layout + animation loop ---------- */
-        function findComposerCard() {
-          /* Right sidebar in fullscreen mode covers the main column while the main card still has a rect. */
-          if (doc.querySelector("[data-rightbar-fullscreen]")) return null;
-          if (doc.querySelector('[data-sidebar-right-session] [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]')) return null;
-          var roots = doc.querySelectorAll('[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]');
+        var composerCardIds = typeof WeakMap === "function" ? new WeakMap() : null;
+        var composerCardSeq = 0;
+        function composerCardId(card) {
+          if (!composerCardIds) return "";
+          if (!composerCardIds.has(card)) composerCardIds.set(card, ++composerCardSeq);
+          return String(composerCardIds.get(card));
+        }
+        function isUsableComposerCard(card) {
+          if (!card || !card.isConnected || !card.closest) return false;
+          if (card.closest("[inert]")) return false;
+          var r = card.getBoundingClientRect();
+          if (r.width < 220 || r.height < 40) return false;
+          if (r.bottom < 0 || r.top > view.innerHeight || r.right < 0 || r.left > view.innerWidth) return false;
+          var cs = view.getComputedStyle(card);
+          return cs.visibility !== "hidden" && cs.display !== "none";
+        }
+        function findMainComposerCard() {
+          var roots = doc.querySelectorAll(MAIN_ROOT_SELECTOR);
           var best = null, bestArea = 0;
           for (var i = 0; i < roots.length; i++) {
             var root = roots[i];
-            /* Structural belt-and-braces: never dock on side chats, embedded previews or inert panels. */
+            /* Structural belt-and-braces: the main root must not live inside the right panel or an inert layer. */
             if (root.closest("[data-sidebar-right-session], [data-sidebar-right-panel], [data-sidechat], [data-sidebar-chat], [data-dockkit-pane], [data-dockkit-float], [inert]")) continue;
             var rcs = view.getComputedStyle(root);
             if (rcs.visibility === "hidden" || rcs.display === "none") continue;
             var nodes = root.querySelectorAll("[data-composer-card]");
             for (var j = 0; j < nodes.length; j++) {
               var card = nodes[j];
-              if (card.closest("[inert]")) continue;
+              if (!isUsableComposerCard(card)) continue;
               var r = card.getBoundingClientRect();
-              if (r.width < 220 || r.height < 40) continue;
-              if (r.bottom < 0 || r.top > view.innerHeight || r.right < 0 || r.left > view.innerWidth) continue;
-              var cs = view.getComputedStyle(card);
-              if (cs.visibility === "hidden" || cs.display === "none") continue;
               var area = r.width * r.height;
               if (area > bestArea) { bestArea = area; best = card; }
             }
           }
           return best;
+        }
+        function findSideComposerCard() {
+          var roots = doc.querySelectorAll(SIDE_CHAT_SELECTOR);
+          var best = null, bestArea = 0;
+          for (var i = 0; i < roots.length; i++) {
+            var root = roots[i];
+            if (root.closest("[inert]")) continue;
+            var rcs = view.getComputedStyle(root);
+            if (rcs.visibility === "hidden" || rcs.display === "none") continue;
+            var nodes = root.querySelectorAll("[data-composer-card]");
+            for (var j = 0; j < nodes.length; j++) {
+              var card = nodes[j];
+              if (!isUsableComposerCard(card)) continue;
+              var r = card.getBoundingClientRect();
+              var area = r.width * r.height;
+              if (area > bestArea) { bestArea = area; best = card; }
+            }
+          }
+          return best;
+        }
+        function findComposerCard() {
+          /* A fullscreen right panel covers the main column while the main card still has a rect: keep only side candidates then. */
+          var rightFullscreen = !!doc.querySelector("[data-rightbar-fullscreen]") ||
+            !!doc.querySelector('[data-sidebar-right-session] [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]');
+          var mainCard = rightFullscreen ? null : findMainComposerCard();
+          var sideCard = findSideComposerCard();
+          var sideKey = null;
+          if (sideCard) {
+            var sid = sideCard.getAttribute("data-composer-session");
+            sideKey = sid ? ("session:" + sid) : ("node:" + composerCardId(sideCard));
+          }
+          /* Focused composer wins; otherwise a newly opened / newly switched side conversation pulls the pets over. */
+          var focusKind = "";
+          var active = doc.activeElement;
+          if (active && active.closest) {
+            var focusedCard = active.closest("[data-composer-card]");
+            var fk = composerKind(focusedCard);
+            if (fk === "main" && focusedCard === mainCard) focusKind = "main";
+            else if (fk === "side" && focusedCard === sideCard) focusKind = "side";
+          }
+          if (focusKind) state.activeKind = focusKind;
+          else if (sideKey !== state.lastSideKey) state.activeKind = sideKey ? "side" : "main";
+          state.lastSideKey = sideKey;
+          if (state.activeKind === "side") return sideCard || mainCard;
+          if (state.activeKind === "main") return mainCard || sideCard;
+          return mainCard || sideCard || null;
         }
 
         var raf = 0;
@@ -947,7 +1035,7 @@ window.__ModuleLoader__.load({
           /* The tiny pointer charm lives in the same overlay and works on every page. */
           drawCursorCompanion(now);
 
-          if (!state.card || !state.card.isConnected || now - state.lastCardScan > 700) {
+          if (!state.card || !state.card.isConnected || now - state.lastCardScan > 350) {
             state.lastCardScan = now;
             state.card = findComposerCard();
           }
@@ -1090,6 +1178,7 @@ window.__ModuleLoader__.load({
           view.removeEventListener("compositionend", onCompositionEnd, true);
           view.removeEventListener("keydown", onKeyDown, true);
           view.removeEventListener("pointerdown", onGlobalPointerDown, true);
+          view.removeEventListener("focusin", onFocusIn, true);
           view.removeEventListener("pointermove", onFluidPointerMove, true);
           doc.documentElement.removeEventListener("pointerleave", onFluidPointerLeave, true);
           if (layer.parentNode) layer.parentNode.removeChild(layer);

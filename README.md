@@ -14,7 +14,7 @@
 | --- | --- | --- | --- | --- |
 | 37 · 数字几何背景皮肤 | `0.6.0` | [`skin/dsh-skin-antigravity-37`](skin/dsh-skin-antigravity-37) | [`release/dsh-skin-antigravity-37-0.6.0.zip`](release/dsh-skin-antigravity-37-0.6.0.zip) | 见 [LICENSE.md](LICENSE.md) |
 | 37 · 主题工坊（官方会话视图） | `0.3.0` | [`view`](view) | [`release/dsh-view-37-theme-0.3.0.zip`](release/dsh-view-37-theme-0.3.0.zip) | MIT（插件自有 UI 代码） |
-| 37 · 像素双宠与光标彗星 | `0.7.0` | [`companion`](companion) | [`release/dsh-companion-37-0.7.0.zip`](release/dsh-companion-37-0.7.0.zip) | GPL-3.0-only（含 Obsidian Prism 像素帧） |
+| 37 · 像素双宠与光标彗星 | `0.8.0` | [`companion`](companion) | [`release/dsh-companion-37-0.8.0.zip`](release/dsh-companion-37-0.8.0.zip) | GPL-3.0-only（含 Obsidian Prism 像素帧） |
 
 ## 亮点
 
@@ -40,7 +40,7 @@
 ![Prism 像素帧](companion/mockups/prism-frames-preview.png)
 
 - 紫猫与小鲸鱼像素帧烘焙自 **Obsidian Prism · 黑曜棱镜** 原版 `clawd-mascot/rig`（GPL-3.0-only，署名与许可见 [`companion/NOTICE`](companion/NOTICE)）。
-- **只认主对话 composer**：`[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]` 内的 `[data-composer-card]`。侧边对话、子代理聊天、review 预览复用同一套 InputBar，但不会再拐走宠物；右栏全屏盖住主列或左抽屉 inert 时自动隐藏；侧边输入框的打字/回车/发送也不触发主宠物。
+- **跟着当前会话跑（v0.8.0）**：默认待在主对话 composer（`[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]` 内的 `[data-composer-card]`）；打开或切换到右侧 **Side conversation**，或点击侧边对话的输入框/区域时，两只宠物会自动跑到侧边对话的 `[data-sidechat]` composer 上沿；再点击主输入框或主对话区域就回到主对话。右栏全屏时主 composer 被盖住，宠物仍停靠在可见的侧边 composer；关闭侧边对话自动回主对话。打字、问号/感叹号、回车与发送按钮对当前活动的 composer 同样生效；子代理侧栏、review 预览和 dockkit 浮窗仍排除。
 - **重力与双向叠头**：可把任一只拎高，松手自由落体，落回输入框上沿或另一只头顶；紫猫可以站鲸鱼头上，鲸鱼也可以站紫猫头上；叠塔稳定保持并跨重启记住；拖走底层上层掉落；双击归位。
 - 8-bit 像素贴纸气泡：打字抖耳/喷水、问号歪头、感叹号惊跳、发送敬礼、AI 干活喷水值班、完成欢呼、点一下冒爱心和短台词。全部本地动画，零模型调用，默认静音。
 - **弹簧拖尾光标**：移动越快越追不上（`K=220`、`ζ=0.95`、速度上限 2500px/s，1500px/s 时约滞后 100px），230ms 尾迹、每 6px 存一个点、最多 20 点；停手约 250–320ms 收拢，静止只剩柔和头部微光。夜版金/青/紫加 `lighter`，白天用较深琥珀/蓝/靛。
@@ -57,7 +57,7 @@
    - 皮肤：`skin/dsh-skin-antigravity-37`
    - 官方视图：`view/dsh-view-37-theme`
    - 像素双宠：`companion` 目录（即 `dsh-companion-37` 本身；仓库内的 `companion/` 就是该包根目录）
-3. 启用三个插件。皮肤会铺满整个窗口；顶部标签栏出现「37 · 主题」页签；主对话输入框出现两只宠物。
+3. 启用三个插件。皮肤会铺满整个窗口；顶部标签栏出现「37 · 主题」页签；主对话输入框出现两只宠物；切到侧边对话时它们会跟过去。
 
 > 需要 DSH `^0.4.0-rc.2`。三件套之间通过 `postMessage({__dsh37Control:1,type:'theme'|'sign',value})` 和 `window` 事件 `dsh37:theme-pref` 协作；未安装皮肤时视图工坊仍能保存选择，但不会改变壁纸。
 

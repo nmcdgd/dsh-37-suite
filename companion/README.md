@@ -1,8 +1,9 @@
-# 37 · 像素双宠（打版 v0.7.0）· `dsh-companion-37`
+# 37 · 像素双宠（打版 v0.8.0）· `dsh-companion-37`
 
-依附在 DSH 主对话输入框框沿的两只像素小伙伴（黑曜棱镜原版骨架帧）+ 一个弹簧滞后的柔光彗星鼠标挂件。**独立伴生小插件**，不修改壁纸皮肤 `dsh-skin-antigravity-37`。
+依附在 DSH 主对话或右侧侧边对话输入框框沿的两只像素小伙伴（黑曜棱镜原版骨架帧）+ 一个弹簧滞后的柔光彗星鼠标挂件。**独立伴生小插件**，不修改壁纸皮肤 `dsh-skin-antigravity-37`。
 
-> **v0.7.0 手感与边界修正**：① 鼠标挂件放弃椭圆环+自旋三角，改成**弹簧滞后的柔光彗星**：移动越快越追不上（K=220、ζ=0.95，1500px/s 时约滞后 100px），停手约 230ms 尾迹收拢，静止时只剩一颗很淡的柔光；命中聊天文字/输入框/按钮/可编辑区时整层 85ms 淡出，不再遮挡白色箭头和字。② 两只宠物严格只停靠**主对话** composer（`[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]` 内的 `[data-composer-card]`），侧边对话、子代理聊天、review 预览再点也不会被拐走；右栏全屏盖住主列或左抽屉 inert 时自动隐藏；侧边输入框的输入/回车/发送按钮也不再触发主宠物反应。③ 宠物说话气泡沿用 v0.6 的 8-bit 像素贴纸风。磁力光点仍关闭。
+> **v0.8.0 会话跟随**：宠物现在跟随当前活动会话——默认在主对话输入框上沿；打开或切换到右侧侧边对话（Side conversation），或点击侧边对话的输入框/区域时，两只宠物会自动跑到侧边对话的 composer 上沿；再点击主输入框或主对话区域就回到主对话。`state.activeKind` 记录 `main`/`side`，`findComposerCard()` 每次扫描同时找 main composer（main slot + `variant="main"`）与 side composer（`[data-sidechat], [data-sidebar-chat]` 内最大的可见 `[data-composer-card]`），由焦点、点击、`sideKey`（`data-composer-session` 或节点 id）出现/切换决定活动目标；子代理侧栏、review 预览和 dockkit 浮窗仍排除。打字、标点反应、回车/发送按钮对活动的侧边输入框同样生效。
+> **v0.7.0 光标与不挡字**：鼠标挂件改成弹簧滞后的柔光彗星（K=220、ζ=0.95，1500px/s 时约滞后 100px；230ms 尾迹收拢）；命中聊天文字/输入框/按钮/可编辑区时整层约 120–170ms 淡出。
 > **v0.6.0 视觉更新**：宠物说话气泡换成 8-bit 像素贴纸风（奶油/冰蓝纸底、深蓝像素框、硬投影、阶梯像素尾巴），不再是圆角玻璃胶囊。
 > **v0.5.0 重力 + 双向叠头**：宠物不再被钉在框沿，也不是浮空摆件。拖住可以拎高，松手后受重力自然下落，落回输入框上沿或落在另一只的头顶。**紫猫可以站在鲸鱼头上，鲸鱼也可以站在紫猫头上**；叠塔会稳定保持（不再 3 秒自动散），并跨热重载/重启记住横向位置与叠放关系。拖动底层会抽走支撑，上层自然掉落；双击任意一只回默认框角（底下的塔会跟着移动或重新落地）。点空白背景不再惊动宠物；磁力光点保持关闭。
 
@@ -11,8 +12,8 @@
 ## 两只像素宠物
 
 - 像素帧由 Obsidian Prism 原版 `clawd-mascot/rig` 导出（`cat` 紫猫、`whale` 小鲸鱼，PX=3）：尾巴循环、眨眼、喷水三帧、`pet/happy/tilt/wow/salute/walkA/B` 等。来源/许可见下。
-- **默认站位**：小鲸鱼在主对话输入框左上角、紫猫在右上角，紧贴输入框上沿；输入框多行增高/窗口缩放/切会话时保持贴合；没有主对话输入框的页面（包括只剩侧边对话、右栏全屏覆盖）隐藏宠物，鼠标彗星仍可用。
-- **只认主对话**（v0.7.0）：`findComposerCard()` 先看 `[data-rightbar-fullscreen]` / 全屏右栏是否打开，再只在 `[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]` 里找最大的可见 `[data-composer-card]`，并排除祖先 `[data-sidebar-right-session], [data-sidebar-right-panel], [data-sidechat], [data-sidebar-chat], [data-dockkit-pane], [data-dockkit-float], [inert]`。侧边对话的 composer 是同一套 InputBar、没有专属 `data-composer-*`，唯一可靠分界就是 main slot + `variant="main"`（子代理侧栏/review 预览都是 `variant="embedded"`）。`onInputEvent/onCompositionEnd/onKeyDown/onGlobalPointerDown` 也都先过 `isMainComposerCard(card)`，所以点侧边输入框或发送按钮不会让主宠物做反应。研究记录：`_research/sidechat-composer.md`。
+- **默认站位**：小鲸鱼在当前活动 composer 的左上角、紫猫在右上角，紧贴输入框上沿；输入框多行增高/窗口缩放/切会话时保持贴合。主对话是默认会话；侧边对话成为当前会话时宠物会到侧边输入框上沿；两处都不可用时隐藏宠物，鼠标彗星仍可用。
+- **跟随主对话或侧边对话**（v0.8.0）：`findMainComposerCard()` 仍严格限定 `[data-slot="main.conversation"] [data-conversation-content][data-conversation-variant="main"]`；`findSideComposerCard()` 只从 `[data-sidechat], [data-sidebar-chat]` 的侧边对话根里取可见 `[data-composer-card]`，并排除 `[inert]`、隐藏/零尺寸和视口外卡片。`findComposerCard()` 的选择顺序：当前焦点在某个候选 composer 内 → 选它；否则如果 `sideKey !== state.lastSideKey`（新开侧边对话、切换到另一个 side session、侧边面板重新出现或关闭）→ 新出现选 side、消失选 main；否则维持 `state.activeKind`。`onGlobalPointerDown`/`onFocusIn` 在点击或聚焦主对话区域、右栏侧边对话面板及其 composer 时更新 `activeKind` 并把下一次扫描提前到下一帧（平时 350ms 扫描一次）。右栏全屏时主 composer 不再作为候选（被盖住），侧边 composer 仍可停靠；关闭侧边对话后回到主 composer。`onInputEvent/onCompositionEnd/onKeyDown/onGlobalPointerDown` 用 `composerKind(card)` 判断 main 或 side，活动输入框里的输入、中文合成、回车与发送按钮都会驱动宠物，但子代理/review 的 embedded composer 仍不触发。
 - **拖动、重力与落地**（`src/companion.template.js` → `stepPet` / `onPointerMove` / `onPointerUp`）：
   - 按住任一只可在输入框上方自由拎高（水平仍保持在输入框范围内，不会丢到屏幕外；向下不能穿入输入框）。
   - 松手后 `vy=0` 开始自由落体，`GRAVITY=2300 px/s²`、最大 1800 px/s，`dt` 限制在 1–50ms 防跳帧。每帧只允许落在它**从上往下穿过**的支撑面（不会瞬移吸附）：
@@ -52,5 +53,6 @@ v0.2.0 的 44 颗吸附光珠遮挡输入且观感差，v0.3.0 起 `FLUID_ENABLE
 
 - 无养成/好感/投喂/等级/音效/右键菜单；仅持久化横向位置与叠塔关系，不保存拖拽中状态。
 - 只有两只，最多两层；物理简化为垂直重力 + 头部支撑，没有 Prism 那么复杂的抛掷旋转/多级反弹/横向惯性；如需更“弹”可再调 `GRAVITY`、加落地反弹等。
+- 侧边跟随只覆盖 DSH 的 Side conversation（`data-sidechat` / `data-sidebar-chat`），不跟随子代理侧栏和 review 预览；拖动后的自定义横向 `rx` 仍只存一份，主/侧 composer 宽度差异很大时会被夹到可用范围，叠塔关系保留。
 - 鼠标彗星画在 UI 上层但不拦截任何输入；命中文字/输入框/按钮/可编辑区会整层淡出，但命中判定依赖 DOM 可读的文本/角色属性，极端自定义 Canvas 编辑器若不用标准属性可能只在进入 `[data-composer-card]` 或 cursor:text 时隐藏。光标从空白快速扫过文字时淡出需要约 120ms，极短瞬间可能有一两帧尾部残影。`prefers-reduced-motion` 下不画挂件；白天浅色主题、触屏、小屏、长时功耗未全面实测。
 - 粒子/CSS 动画与纯 DOM 每帧矩形读取有少量开销；未测长时间功耗。

@@ -1,0 +1,4 @@
+# dsh-view-37-theme: registers the official conversation view tab "37 主题".
+- insert:
+    - id: view-37-theme
+      name: dsh-view-37-theme

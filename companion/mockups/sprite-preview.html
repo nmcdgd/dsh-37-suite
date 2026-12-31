@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:680px;overflow:hidden;font-family:"Microsoft YaHei",sans-serif;}
+.stage{width:1200px;height:680px;display:flex;flex-direction:column;background:#0e1240;}
+.row{flex:1;display:flex;align-items:center;justify-content:center;gap:70px;}
+.row.light{background:linear-gradient(160deg,#d9edff,#fff8ec);}
+.card{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.label{font-size:13px;color:#b9c7ff;letter-spacing:1px;}
+.light .label{color:#36537a;}
+.zoom1 svg{width:auto;height:auto;}
+.big svg{transform:scale(3);transform-origin:center;margin:70px 120px;}
+.type{font-size:14px;color:#8feaff;letter-spacing:2px;}
+</style></head><body><div class="stage">
+<div class="row dark"><div class="card"><div class="label">1x · 深色星空底</div><div class="pet" id="a1"></div></div><div class="card"><div class="label">1x · 叠罗汉</div><div class="pet" id="a2" style="position:relative;height:120px;width:210px"></div></div><div class="card"><div class="label">3x · 像素检查</div><div class="pet big" id="a3"></div></div></div>
+<div class="row light"><div class="card"><div class="label">1x · 浅色底</div><div class="pet" id="b1"></div></div><div class="card"><div class="label">3x · 像素检查</div><div class="pet big" id="b2"></div></div></div>
+</div><script>
+const SPR = {"cat":{"width":22,"height":13,"px":4,"palette":{"B":"#9d7df0","D":"#7e5ed8","E":"#2c1b57","T":"#ad92f7"},"rects":[["T",18,8,3,1],["T",20,5,1,3],["B",3,1,2,2],["B",16,1,2,2],["B",3,3,15,8],["D",3,10,15,1],["E",6,5,2,2],["E",12,5,2,2],["B",4,11,2,1],["B",7,11,2,1],["B",13,11,2,1],["B",16,11,2,1],["D",4,12,2,1],["D",7,12,2,1],["D",13,12,2,1],["D",16,12,2,1]]},"whale":{"width":26,"height":15,"px":4,"palette":{"W":"#5a9bff","D":"#3b6ddc","L":"#9bd9ff","B":"#e0f4ff","E":"#14224d","O":"#f4fbff","C":"#ff9ecb","T":"#73b8ff","S":"#8feaff","G":"#ffd36e"},"rects":[["T",0,2,2,3],["T",3,2,2,3],["T",1,5,3,1],["T",2,6,2,4],["T",2,9,3,1],["W",9,5,11,1],["W",7,6,15,1],["W",6,7,17,1],["W",5,8,19,1],["W",5,9,19,1],["W",4,10,21,1],["W",4,11,21,1],["W",5,12,19,1],["L",11,6,5,1],["L",9,7,3,1],["B",6,13,17,1],["B",8,14,14,1],["E",21,8,1,1],["O",20,8,1,1],["E",20,9,2,1],["C",22,11,2,1],["G",9,8,1,3],["G",8,9,3,1],["S",19,4,2,1],["S",19,3,2,1],["S",18,2,4,1],["S",17,1,2,2],["S",21,1,2,2],["S",16,0,1,1],["S",18,0,1,1],["S",21,0,1,1],["S",23,0,1,1]]}};
+function svgFor(kind){
+  const def=SPR[kind]; const W=def.width*def.px,H=def.height*def.px;
+  const G={normal:[],eyes:[],tail:[],spout:[]};
+  for(const r of def.rects){const ch=r[0];const rect='<rect x="'+(r[1]*def.px)+'" y="'+(r[2]*def.px)+'" width="'+(r[3]*def.px)+'" height="'+(r[4]*def.px)+'" fill="'+def.palette[ch]+'"/>';
+    if(ch==='T')G.tail.push(rect); else if(ch==='E'||ch==='O')G.eyes.push(rect); else if(ch==='S')G.spout.push(rect); else G.normal.push(rect);}
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" shape-rendering="crispEdges">'+
+    '<g class="tail">'+G.tail.join('')+'</g><g class="body">'+G.normal.join('')+'</g><g class="eyes">'+G.eyes.join('')+'</g><g class="spout">'+G.spout.join('')+'</g></svg>';
+}
+document.getElementById('a1').innerHTML=svgFor('whale')+' '+svgFor('cat');
+document.getElementById('a2').innerHTML='<div style="position:absolute;left:54px;top:38px">'+svgFor('whale')+'</div><div style="position:absolute;left:62px;top:5px">'+svgFor('cat')+'</div>';
+document.getElementById('a3').innerHTML=svgFor('cat');
+document.getElementById('b1').innerHTML=svgFor('whale')+' '+svgFor('cat');
+document.getElementById('b2').innerHTML=svgFor('whale');
+</script></body></html>

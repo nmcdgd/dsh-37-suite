@@ -1,0 +1,4 @@
+# dsh-companion-37 bundle patch: registers the composer pixel-pets companion.
+- insert:
+    - id: ui-companion-37
+      name: dsh-companion-37

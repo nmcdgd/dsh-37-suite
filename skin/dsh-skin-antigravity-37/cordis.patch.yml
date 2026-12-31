@@ -1,0 +1,4 @@
+# dsh-skin-antigravity-37 bundle patch: inserts the skin row into the client plugin roster.
+- insert:
+    - id: ui-skin-antigravity-37
+      name: dsh-skin-antigravity-37

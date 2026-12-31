@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "37 · Digital geometry backdrop",
+    "description": "Puts the 37 digital-geometry wallpaper behind the whole Harness window: morning-glass light UI by day, indigo-violet galaxy night from 21:00 to 06:30. The official session view tab \"37 · Theme\" (registered through conversation.view by dsh-view-37-theme) switches live between Auto, Dawn, Day, Night and Pure black, and selects Auto or any of the twelve zodiac star charts. Dusk is removed. Pure black is not empty: on a black base, every moving and rotating geometric element — waves, star chart, compass, prime spiral, three-body plane — becomes white / moon-white line art and keeps animating. A mouse-tracked holographic wireframe plane of three self-spinning orbiting triangles sits on the left; clicking bare wallpaper grows proof diagrams, a golden triangle and lights primes 2 to 37; the composer is near-clear frosted glass. Enable to apply; disable to restore the stock UI. Runs at 24 fps, no boot animation."
+  }
+}
